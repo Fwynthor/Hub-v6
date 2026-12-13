@@ -213,7 +213,7 @@ class JoystickView(
                 active = true
                 vx = dx / maxD
                 vy = dy / maxD
-                if (hypot(vx, vy) < 0.08f) {
+                if (hypot(vx, vy) < JOYSTICK_DEAD_ZONE) {
                     vx = 0f
                     vy = 0f
                 }
@@ -226,7 +226,7 @@ class JoystickView(
                 active = false
                 sx = 0f
                 sy = 0f
-                latchedRing = control.sticky && hypot(fx, fy) >= 0.08f
+                latchedRing = control.sticky && hypot(fx, fy) >= JOYSTICK_DEAD_ZONE
                 vx = 0f
                 vy = 0f
                 invalidate()

@@ -7,6 +7,8 @@ import org.json.JSONObject
 
 enum class Kind { BUTTON, JOYSTICK }
 
+const val JOYSTICK_DEAD_ZONE = 0.03f
+
 /**
  * Un control en pantalla (botón o joystick).
  * cx/cy: centro del control en la pantalla (px). size: diámetro (px).

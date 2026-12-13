@@ -80,7 +80,7 @@ Cómo se usa
 • Burbuja azul: tócala para abrir un menú (Ocultar/Mostrar y Editar sin salir del juego). Arrástrala para moverla.
 • En edición: arrastrá cada control donde quieras y arrastrá su cruz a la zona del juego que debe tocarse.
 • El panel de edición es compacto, se mueve arrastrando su título (✥) y se minimiza con «–». Tiene tamaño, color, forma, modo y transparencia.
-• Joystick: coloca la cruz en el centro del joystick original del juego y deja el control flotante separado. Toca el borde en la dirección deseada: el movimiento empieza al tocar; toca otra dirección para cambiarla o el centro para soltar. No es analógico continuo.
+• Joystick: coloca la cruz en el centro del joystick original del juego y deja el control flotante separado. Arrastra la bola hacia la dirección deseada y suéltala para activarla; toca el centro para soltar la dirección fijada. No es analógico continuo.
 • Pon las cruces lejos de los controles: si una cruz queda debajo de un botón, el toque lo recibe el botón y no el juego.
 • La disposición se guarda por separado en vertical y en horizontal.
 

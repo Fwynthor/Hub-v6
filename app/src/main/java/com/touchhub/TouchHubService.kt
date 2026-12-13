@@ -84,23 +84,8 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
             )
         }
     }
-    private val instantLatchRunnable = Runnable {
-        val c = latched
-        if (c != null && !engine.isActive(c.id)) {
-            engine.pressAndMove(
-                c.id,
-                c.tx,
-                c.ty,
-                c.tx + latchVx * c.reach,
-                c.ty + latchVy * c.reach,
-                limited = false
-            )
-        }
-    }
-
     private fun clearLatch() {
         ui.removeCallbacks(resumeRunnable)
-        ui.removeCallbacks(instantLatchRunnable)
         latched?.let { (controlViews[it.id] as? JoystickView)?.latchedRing = false }
         latched = null
     }
@@ -518,7 +503,6 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
     private fun touchStart() {
         touchesDown++
         ui.removeCallbacks(resumeRunnable)
-        ui.removeCallbacks(instantLatchRunnable)
         latched?.let { engine.drop(it.id) }
     }
 
@@ -542,19 +526,7 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
     }
 
     override fun onStick(c: Control, vx: Float, vy: Float) {
-        if (c.sticky) {
-            if (hypot(vx, vy) < 0.08f) {
-                clearLatch()
-            } else {
-                latched = c
-                latchVx = vx
-                latchVy = vy
-                ui.removeCallbacks(resumeRunnable)
-                ui.removeCallbacks(instantLatchRunnable)
-                ui.post(instantLatchRunnable)
-            }
-            return
-        }
+        if (c.sticky) return
         val x = c.tx + vx * c.reach
         val y = c.ty + vy * c.reach
         if (!engine.isActive(c.id)) engine.press(c.id, c.tx, c.ty)
@@ -563,7 +535,7 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
 
     override fun onStickEnd(c: Control, vx: Float, vy: Float) {
         if (c.sticky) {
-            if (hypot(vx, vy) < 0.08f) {
+            if (hypot(vx, vy) < JOYSTICK_DEAD_ZONE) {
                 clearLatch()
             } else {
                 latched = c
