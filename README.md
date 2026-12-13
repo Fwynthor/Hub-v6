@@ -3,10 +3,10 @@
 App de Android que dibuja **1 joystick + 10 botones** encima de cualquier juego. Al tocar un control, la app simula un toque en la zona que marcaste (servicio de accesibilidad + `dispatchGesture`).
 
 - Tamaño ajustable por control (y alcance del joystick)
-- Cada control se arrastra a cualquier lugar; su cruz amarilla marca dónde se toca en el juego
+- Cada control se arrastra a cualquier lugar; su cruz amarilla marca dónde se toca en el juego (colócala en el centro del joystick original)
 - Botones con modo "mantener apoyado", activar/desactivar cada control, transparencia global
 - Disposición guardada por separado en vertical y horizontal
-- Joystick y botones funcionan a la vez
+- Joystick y botones funcionan a la vez; el joystick simulado fija la dirección al soltar
 
 ## Compilar el APK (sin instalar nada)
 
@@ -27,6 +27,8 @@ Alternativa: abrir la carpeta en Android Studio y usar Build > Build APK.
 - **Burbuja azul**: toque = mostrar/ocultar controles, mantener = modo edición, arrastrar = mover.
 - **Modo edición**: arrastrá cada control, arrastrá su cruz a la zona del juego, ajustá el panel y tocá **Guardar**. El botón ⇅ sube o baja el panel.
 - Poné las cruces **lejos** de los controles: un toque simulado sobre un control lo recibe el control, no el juego.
+- La cruz del joystick debe quedar en el centro del joystick original del juego. El control flotante debe estar separado de esa cruz para no interceptar el toque simulado.
+- Android cancela el toque físico al inyectar uno de accesibilidad; por eso el modo compatible fija la dirección al soltar, no permite control analógico continuo mientras arrastrás.
 
 ## Limitaciones
 

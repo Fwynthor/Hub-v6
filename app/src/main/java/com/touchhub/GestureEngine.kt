@@ -6,6 +6,7 @@ import android.graphics.Path
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 
 /**
  * Convierte los toques de los controles en gestos inyectados con dispatchGesture().
@@ -18,6 +19,7 @@ import android.os.SystemClock
 class GestureEngine(private val service: AccessibilityService) {
 
     companion object {
+        private const val TAG = "TouchHubGesture"
         private const val TICK_MS = 50L
         private const val MAX_HOLD_MS = 2000L // límite de seguridad por toque apoyado
     }
@@ -79,6 +81,22 @@ class GestureEngine(private val service: AccessibilityService) {
         pump()
     }
 
+    /** Inicia el contacto en el centro y lo desplaza en el primer gesto enviado. */
+    fun pressAndMove(
+        key: Int,
+        startX: Float,
+        startY: Float,
+        endX: Float,
+        endY: Float,
+        limited: Boolean = true
+    ) {
+        val c = Contact(startX, startY, limited)
+        c.x = endX
+        c.y = endY
+        contacts[key] = c
+        pump()
+    }
+
     /** Mueve el dedo apoyado (se aplica en el próximo ciclo). */
     fun move(key: Int, x: Float, y: Float) {
         val c = contacts[key] ?: return
@@ -132,7 +150,8 @@ class GestureEngine(private val service: AccessibilityService) {
                 sd = GestureDescription.StrokeDescription(path, 0, TICK_MS, false)
                 finished.add(key)
             } else if (prev == null) {
-                path.moveTo(c.x, c.y)
+                path.moveTo(c.lastX, c.lastY)
+                if (c.x != c.lastX || c.y != c.lastY) path.lineTo(c.x, c.y)
                 sd = GestureDescription.StrokeDescription(path, 0, TICK_MS, !c.releasing)
                 if (c.releasing) finished.add(key)
             } else {
@@ -155,6 +174,7 @@ class GestureEngine(private val service: AccessibilityService) {
         val ok = try {
             service.dispatchGesture(builder.build(), callback, handler)
         } catch (e: Exception) {
+            Log.e(TAG, "Android rechazó el gesto simulado", e)
             false
         }
 

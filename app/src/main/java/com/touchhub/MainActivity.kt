@@ -80,7 +80,7 @@ Cómo se usa
 • Burbuja azul: tócala para abrir un menú (Ocultar/Mostrar y Editar sin salir del juego). Arrástrala para moverla.
 • En edición: arrastrá cada control donde quieras y arrastrá su cruz a la zona del juego que debe tocarse.
 • El panel de edición es compacto, se mueve arrastrando su título (✥) y se minimiza con «–». Tiene tamaño, color, forma, modo y transparencia.
-• Joystick: con «Fijar dirección al soltar» el toque en el juego se mantiene al soltar el dedo (toca el centro para soltarlo).
+• Joystick: coloca la cruz en el centro del joystick original del juego y deja el control flotante separado. Android cancela el toque físico al inyectar uno de accesibilidad, así que la dirección se fija al soltar (toca el centro para soltarla), no es analógico en vivo.
 • Pon las cruces lejos de los controles: si una cruz queda debajo de un botón, el toque lo recibe el botón y no el juego.
 • La disposición se guarda por separado en vertical y en horizontal.
 

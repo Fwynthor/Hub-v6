@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.DisplayMetrics
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -28,6 +29,7 @@ import kotlin.math.hypot
 class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callbacks {
 
     companion object {
+        private const val TAG = "TouchHubService"
         @Volatile
         var instance: TouchHubService? = null
     }
@@ -49,6 +51,7 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
 
     private var panelX = 0
     private var panelY = 0
+    private var lastWarningAt = 0L
 
     // Joystick "fijado": el toque en el juego se mantiene después de soltar el dedo.
     // Android cancela los toques inyectados mientras hay un dedo real en pantalla,
@@ -71,10 +74,14 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
     private val resumeRunnable = Runnable {
         val c = latched
         if (c != null && touchesDown == 0 && !engine.isActive(c.id)) {
-            // Empieza en el centro (cruz amarilla) y se desliza a la dirección: así el joystick
-            // del juego toma el centro correcto.
-            engine.press(c.id, c.tx, c.ty, false)
-            engine.move(c.id, c.tx + latchVx * c.reach, c.ty + latchVy * c.reach)
+            engine.pressAndMove(
+                c.id,
+                c.tx,
+                c.ty,
+                c.tx + latchVx * c.reach,
+                c.ty + latchVy * c.reach,
+                limited = false
+            )
         }
     }
 
@@ -91,7 +98,10 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
         instance = this
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         engine = GestureEngine(this)
-        engine.onLost = { if (touchesDown == 0) clearLatch() }
+        engine.onLost = {
+            if (touchesDown == 0) clearLatch()
+            warnOnce("Android canceló o rechazó el toque simulado. Comprueba los permisos del servicio y que el juego permita gestos de accesibilidad.")
+        }
         density = resources.displayMetrics.density
         rebuild()
         Toast.makeText(
@@ -223,12 +233,17 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
             wm.addView(v, lp)
             allViews.add(v)
         } catch (e: Exception) {
-            // Si el sistema rechaza la ventana, se omite ese control.
+            Log.e(TAG, "No se pudo mostrar una ventana flotante", e)
+            warnOnce("No se pudo mostrar un control flotante. Desactiva y vuelve a activar el servicio de accesibilidad.")
         }
     }
 
     private fun moveOverlay(v: View, cx: Float, cy: Float, size: Float) {
-        val lp = v.layoutParams as? WindowManager.LayoutParams ?: return
+        val lp = v.layoutParams as? WindowManager.LayoutParams
+        if (lp == null) {
+            Log.w(TAG, "No se pudo mover una ventana flotante que no está añadida")
+            return
+        }
         lp.width = size.toInt()
         lp.height = size.toInt()
         lp.x = (cx - size / 2f).toInt()
@@ -236,8 +251,17 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
         try {
             wm.updateViewLayout(v, lp)
         } catch (e: Exception) {
+            Log.e(TAG, "No se pudo actualizar la posición de una ventana flotante", e)
+            warnOnce("No se pudo mover el control flotante. Cierra y vuelve a abrir el modo de edición.")
         }
         v.invalidate()
+    }
+
+    private fun warnOnce(message: String) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastWarningAt < 3000L) return
+        lastWarningAt = now
+        ui.post { Toast.makeText(this, message, Toast.LENGTH_LONG).show() }
     }
 
     private fun removeAll() {
@@ -485,7 +509,7 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
 
     private fun touchEnd() {
         touchesDown = (touchesDown - 1).coerceAtLeast(0)
-        if (touchesDown == 0 && latched != null) ui.postDelayed(resumeRunnable, 60)
+        if (touchesDown == 0 && latched != null) ui.post(resumeRunnable)
     }
 
     override fun onDown(c: Control) {
