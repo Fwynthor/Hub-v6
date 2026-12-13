@@ -232,7 +232,7 @@ class JoystickView(
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 val fx = vx
                 val fy = vy
-                latchedRing = control.sticky && hypot(fx, fy) >= JOYSTICK_DEAD_ZONE
+                latchedRing = control.sticky && hypot(fx, fy) >= JOYSTICK_ACTIVATION_THRESHOLD
                 active = false
                 if (!latchedRing) {
                     sx = 0f

@@ -59,6 +59,7 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
     private var latched: Control? = null
     private var latchVx = 0f
     private var latchVy = 0f
+    private var latchActivationPending = false
     private var touchesDown = 0
 
     private val allViews = mutableListOf<View>()
@@ -84,8 +85,25 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
             )
         }
     }
+    private val activateLatchRunnable = Runnable {
+        latchActivationPending = false
+        val c = latched
+        if (c != null && !engine.isActive(c.id)) {
+            engine.pressAndMove(
+                c.id,
+                c.tx,
+                c.ty,
+                c.tx + latchVx * c.reach,
+                c.ty + latchVy * c.reach,
+                limited = false
+            )
+        }
+    }
+
     private fun clearLatch() {
         ui.removeCallbacks(resumeRunnable)
+        ui.removeCallbacks(activateLatchRunnable)
+        latchActivationPending = false
         latched?.let { (controlViews[it.id] as? JoystickView)?.latchedRing = false }
         latched = null
     }
@@ -503,6 +521,8 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
     private fun touchStart() {
         touchesDown++
         ui.removeCallbacks(resumeRunnable)
+        ui.removeCallbacks(activateLatchRunnable)
+        latchActivationPending = false
         latched?.let { engine.drop(it.id) }
     }
 
@@ -534,7 +554,18 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
     }
 
     override fun onStick(c: Control, vx: Float, vy: Float) {
-        if (c.sticky) return
+        if (c.sticky) {
+            if (hypot(vx, vy) < JOYSTICK_ACTIVATION_THRESHOLD) return
+            if (latched?.id == c.id && isSameDirection(vx, vy)) return
+            latched = c
+            latchVx = vx
+            latchVy = vy
+            ui.removeCallbacks(resumeRunnable)
+            ui.removeCallbacks(activateLatchRunnable)
+            latchActivationPending = true
+            ui.post(activateLatchRunnable)
+            return
+        }
         val x = c.tx + vx * c.reach
         val y = c.ty + vy * c.reach
         if (!engine.isActive(c.id)) engine.press(c.id, c.tx, c.ty)
@@ -543,7 +574,11 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
 
     override fun onStickEnd(c: Control, vx: Float, vy: Float) {
         if (c.sticky) {
-            if (hypot(vx, vy) < JOYSTICK_DEAD_ZONE) {
+            if (latchActivationPending || engine.isActive(c.id)) {
+                latched = c
+                latchVx = vx
+                latchVy = vy
+            } else if (hypot(vx, vy) < JOYSTICK_ACTIVATION_THRESHOLD) {
                 clearLatch()
             } else if (latched?.id == c.id && isSameDirection(vx, vy)) {
                 clearLatch()

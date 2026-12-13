@@ -444,7 +444,7 @@ class EditPanel(ctx: Context, private val cb: Callbacks) {
         holdBox.text = "Mantener apoyado"
         holdBox.setTextColor(Color.WHITE)
         holdBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-        stickyBox.text = "Dirección fija (repetir para apagar)"
+        stickyBox.text = "Activar al llegar al borde"
         stickyBox.setTextColor(Color.WHITE)
         stickyBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
         opacityBar.max = 80
