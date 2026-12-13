@@ -1,6 +1,8 @@
 name: Compilar APK
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main, master]
   workflow_dispatch:
