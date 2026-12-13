@@ -189,6 +189,15 @@ class JoystickView(
     var latchedRing = false
         set(value) {
             field = value
+            if (value) {
+                val r = width / 2f
+                val maxD = r - r * 0.40f
+                sx = vx * maxD
+                sy = vy * maxD
+            } else {
+                sx = 0f
+                sy = 0f
+            }
             invalidate()
         }
 
@@ -223,10 +232,12 @@ class JoystickView(
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 val fx = vx
                 val fy = vy
-                active = false
-                sx = 0f
-                sy = 0f
                 latchedRing = control.sticky && hypot(fx, fy) >= JOYSTICK_DEAD_ZONE
+                active = false
+                if (!latchedRing) {
+                    sx = 0f
+                    sy = 0f
+                }
                 vx = 0f
                 vy = 0f
                 invalidate()

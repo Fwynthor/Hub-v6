@@ -511,6 +511,14 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
         if (touchesDown == 0 && latched != null) ui.post(resumeRunnable)
     }
 
+    private fun isSameDirection(vx: Float, vy: Float): Boolean {
+        val currentMagnitude = hypot(vx, vy)
+        val latchedMagnitude = hypot(latchVx, latchVy)
+        if (currentMagnitude < JOYSTICK_DEAD_ZONE || latchedMagnitude < JOYSTICK_DEAD_ZONE) return false
+        val alignment = (vx * latchVx + vy * latchVy) / (currentMagnitude * latchedMagnitude)
+        return alignment >= 0.94f
+    }
+
     override fun onDown(c: Control) {
         touchStart()
         if (c.hold) engine.press(c.id, c.tx, c.ty) else engine.tap(c.id, c.tx, c.ty)
@@ -536,6 +544,8 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
     override fun onStickEnd(c: Control, vx: Float, vy: Float) {
         if (c.sticky) {
             if (hypot(vx, vy) < JOYSTICK_DEAD_ZONE) {
+                clearLatch()
+            } else if (latched?.id == c.id && isSameDirection(vx, vy)) {
                 clearLatch()
             } else {
                 latched = c
