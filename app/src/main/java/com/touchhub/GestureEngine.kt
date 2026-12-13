@@ -12,9 +12,8 @@ import android.util.Log
  * Convierte los toques de los controles en gestos inyectados con dispatchGesture().
  *
  * Todos los contactos activos viajan juntos en UN solo gesto por ciclo; los trazos que siguen
- * apoyados se continúan con continueStroke(). Regla de seguridad: si Android cancela o rechaza
- * un gesto, TODOS los contactos se olvidan (nunca se reaplican solos), para que no quede un
- * "dedo fantasma" apoyado que bloquee los toques reales.
+ * apoyados se continúan con continueStroke(). Si Android cancela un gesto, se descartan sus
+ * contactos, pero se conservan los contactos nuevos que llegaron mientras estaba en vuelo.
  */
 class GestureEngine(private val service: AccessibilityService) {
 
@@ -33,7 +32,7 @@ class GestureEngine(private val service: AccessibilityService) {
         var since = SystemClock.uptimeMillis()
     }
 
-    /** Se llama cuando Android cancela o rechaza un gesto y se olvidan todos los contactos. */
+    /** Se llama cuando Android cancela o rechaza el gesto actualmente en vuelo. */
     var onLost: (() -> Unit)? = null
 
     private val handler = Handler(Looper.getMainLooper())
@@ -49,8 +48,10 @@ class GestureEngine(private val service: AccessibilityService) {
 
         override fun onCancelled(gestureDescription: GestureDescription?) {
             inFlight = false
-            contacts.clear()
+            val cancelledContacts = contacts.filterValues { it.stroke != null }.keys.toList()
+            for (key in cancelledContacts) contacts.remove(key)
             onLost?.invoke()
+            pump()
         }
     }
 

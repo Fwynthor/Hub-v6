@@ -183,6 +183,8 @@ class JoystickView(
     private var sy = 0f
     private var vx = 0f
     private var vy = 0f
+    private var latchedVx = 0f
+    private var latchedVy = 0f
     private var active = false
 
     /** Aro naranja: el toque del juego está fijado en una dirección. */
@@ -192,14 +194,22 @@ class JoystickView(
             if (value) {
                 val r = width / 2f
                 val maxD = r - r * 0.40f
-                sx = vx * maxD
-                sy = vy * maxD
+                sx = latchedVx * maxD
+                sy = latchedVy * maxD
             } else {
+                latchedVx = 0f
+                latchedVy = 0f
                 sx = 0f
                 sy = 0f
             }
             invalidate()
         }
+
+    fun showLatchedDirection(vx: Float, vy: Float) {
+        latchedVx = vx
+        latchedVy = vy
+        latchedRing = true
+    }
 
     override fun playTouch(e: MotionEvent): Boolean {
         when (e.actionMasked) {
@@ -232,9 +242,10 @@ class JoystickView(
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 val fx = vx
                 val fy = vy
-                latchedRing = control.sticky && hypot(fx, fy) >= JOYSTICK_ACTIVATION_THRESHOLD
                 active = false
-                if (!latchedRing) {
+                if (control.sticky && hypot(fx, fy) >= JOYSTICK_ACTIVATION_THRESHOLD) {
+                    showLatchedDirection(fx, fy)
+                } else if (!latchedRing) {
                     sx = 0f
                     sy = 0f
                 }

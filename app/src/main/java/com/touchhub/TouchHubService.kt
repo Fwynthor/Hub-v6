@@ -60,6 +60,8 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
     private var latchVx = 0f
     private var latchVy = 0f
     private var latchActivationPending = false
+    private var latchActivationIssued = false
+    private var latchRetryUsed = false
     private var touchesDown = 0
 
     private val allViews = mutableListOf<View>()
@@ -89,6 +91,7 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
         latchActivationPending = false
         val c = latched
         if (c != null && !engine.isActive(c.id)) {
+            latchActivationIssued = true
             engine.pressAndMove(
                 c.id,
                 c.tx,
@@ -104,6 +107,8 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
         ui.removeCallbacks(resumeRunnable)
         ui.removeCallbacks(activateLatchRunnable)
         latchActivationPending = false
+        latchActivationIssued = false
+        latchRetryUsed = false
         latched?.let { (controlViews[it.id] as? JoystickView)?.latchedRing = false }
         latched = null
     }
@@ -116,7 +121,17 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         engine = GestureEngine(this)
         engine.onLost = {
-            if (touchesDown == 0) clearLatch()
+            val c = latched
+            if (touchesDown == 0 && c != null) {
+                (controlViews[c.id] as? JoystickView)?.showLatchedDirection(latchVx, latchVy)
+                if (!latchRetryUsed) {
+                    latchRetryUsed = true
+                    ui.removeCallbacks(resumeRunnable)
+                    ui.postDelayed(resumeRunnable, 50)
+                }
+            } else if (touchesDown == 0) {
+                clearLatch()
+            }
             warnOnce("Android canceló o rechazó el toque simulado. Comprueba los permisos del servicio y que el juego permita gestos de accesibilidad.")
         }
         density = resources.displayMetrics.density
@@ -523,6 +538,7 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
         ui.removeCallbacks(resumeRunnable)
         ui.removeCallbacks(activateLatchRunnable)
         latchActivationPending = false
+        latchActivationIssued = false
         latched?.let { engine.drop(it.id) }
     }
 
@@ -560,6 +576,9 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
             latched = c
             latchVx = vx
             latchVy = vy
+            latchActivationIssued = false
+            latchRetryUsed = false
+            (controlViews[c.id] as? JoystickView)?.showLatchedDirection(vx, vy)
             ui.removeCallbacks(resumeRunnable)
             ui.removeCallbacks(activateLatchRunnable)
             latchActivationPending = true
@@ -574,10 +593,11 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
 
     override fun onStickEnd(c: Control, vx: Float, vy: Float) {
         if (c.sticky) {
-            if (latchActivationPending || engine.isActive(c.id)) {
+            if (latchActivationPending || latchActivationIssued || engine.isActive(c.id)) {
                 latched = c
                 latchVx = vx
                 latchVy = vy
+                (controlViews[c.id] as? JoystickView)?.showLatchedDirection(vx, vy)
             } else if (hypot(vx, vy) < JOYSTICK_ACTIVATION_THRESHOLD) {
                 clearLatch()
             } else if (latched?.id == c.id && isSameDirection(vx, vy)) {
@@ -590,6 +610,7 @@ class TouchHubService : AccessibilityService(), ControlListener, EditPanel.Callb
         } else {
             engine.release(c.id)
         }
+        latchActivationIssued = false
         touchEnd()
     }
 
