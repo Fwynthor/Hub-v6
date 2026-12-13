@@ -6,7 +6,7 @@ App de Android que dibuja **1 joystick + 10 botones** encima de cualquier juego.
 - Cada control se arrastra a cualquier lugar; su cruz amarilla marca dónde se toca en el juego (colócala en el centro del joystick original)
 - Botones con modo "mantener apoyado", activar/desactivar cada control, transparencia global
 - Disposición guardada por separado en vertical y horizontal
-- Joystick y botones funcionan a la vez; el joystick simulado fija la dirección al soltar
+- Joystick y botones funcionan a la vez; el joystick simulado fija la dirección con un toque
 
 ## Compilar el APK (sin instalar nada)
 
@@ -28,7 +28,7 @@ Alternativa: abrir la carpeta en Android Studio y usar Build > Build APK.
 - **Modo edición**: arrastrá cada control, arrastrá su cruz a la zona del juego, ajustá el panel y tocá **Guardar**. El botón ⇅ sube o baja el panel.
 - Poné las cruces **lejos** de los controles: un toque simulado sobre un control lo recibe el control, no el juego.
 - La cruz del joystick debe quedar en el centro del joystick original del juego. El control flotante debe estar separado de esa cruz para no interceptar el toque simulado.
-- Android cancela el toque físico al inyectar uno de accesibilidad; por eso el modo compatible fija la dirección al soltar, no permite control analógico continuo mientras arrastrás.
+- Toca el borde del joystick flotante en la dirección deseada: el juego empieza a moverse al tocar, toca otro lado para cambiar la dirección y el centro para soltar. No es analógico continuo; Android cancela el arrastre físico al inyectar el toque simulado.
 
 ## Limitaciones
 
